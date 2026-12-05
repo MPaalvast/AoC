@@ -11,6 +11,10 @@ class InputValidator
         // Split by newlines and remove empty lines
         $rows = array_filter(explode("\n", $input), fn(string $line) => trim($line) !== '');
 
+        if ($rows === []) {
+            throw new InvalidArgumentException('Input must contain at least one route.');
+        }
+
         foreach ($rows as $row) {
             $trimmedRow = trim($row);
 

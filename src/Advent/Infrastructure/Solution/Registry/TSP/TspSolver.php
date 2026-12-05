@@ -7,12 +7,8 @@ class TspSolver implements TspSolverInterface
     private bool $returnHome = false;
 
     public function __construct(
-        private PermutationGenerator $generator,
-        private DistanceCalculatorInterface $distanceCalculator
-    )
-    {
-        $this->generator = $generator;
-    }
+        private PermutationGenerator $generator
+    ) {}
 
     public function solve(array $cities, Map $map, Type $type = Type::SHORTPATH): TspResult
     {
@@ -47,10 +43,10 @@ class TspSolver implements TspSolverInterface
         // Bepaal welke resultaten te retourneren zijn
         if ($type === Type::SHORTPATH) {
             return new TspResult($shortestRoute, $shortestDistance);
-        } else {
-            // Indien LONGPATH, retourneren we de longest resultaten
-            return new TspResult($longestRoute, $longestDistance);
         }
+
+        // Indien LONGPATH, retourneren we de longest resultaten
+        return new TspResult($longestRoute, $longestDistance);
     }
 
 // Bereken totale afstand van een route

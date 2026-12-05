@@ -3,6 +3,9 @@
 namespace App\Advent\Infrastructure\Solution\Year2015\Day09;
 
 use App\Advent\Domain\PuzzleSolver;
+use App\Advent\Infrastructure\Solution\Registry\TSP\Map;
+use App\Advent\Infrastructure\Solution\Registry\TSP\Type;
+use App\Advent\Infrastructure\Solution\Registry\TSP\TspSolverInterface;
 
 class Part1Solver implements PuzzleSolver
 {
@@ -12,14 +15,20 @@ class Part1Solver implements PuzzleSolver
 
     public function __construct(
         private InputValidator $inputValidator,
-        private InputSanitizer $inputSanitizer
+        private InputSanitizer $inputSanitizer,
+        private TspSolverInterface $tspSolver
     ) {}
 
     public function solve(string $input): string
     {
         $this->inputValidator->validate($input);
-        $stringCounter = $this->inputSanitizer->sanitize($input);
+        $routeMap = $this->inputSanitizer->sanitize($input);
+        $result = $this->tspSolver->solve(
+            $routeMap->cities,
+            new Map($routeMap->distances),
+            Type::SHORTPATH
+        );
 
-//        return $stringCounter->calculateEscapedMinusLiteral();
+        return (string) $result->totalDistance;
     }
 }

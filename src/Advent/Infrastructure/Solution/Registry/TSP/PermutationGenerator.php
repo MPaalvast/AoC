@@ -22,7 +22,7 @@ class PermutationGenerator
             return;
         }
 
-        $this->recursiveGenerate($items, []);
+        yield from $this->recursiveGenerate($items, []);
     }
 
     /**
@@ -41,19 +41,14 @@ class PermutationGenerator
         }
 
         foreach ($remainingItems as $key => $item) {
-            // 1. Nieuwe resterende items: alles behalve het huidige item.
-            $remainingItems = $remainingItems;
-            unset($remainingItems[$key]);
-            $remainingItems = array_values($remainingItems); // Reset keys
-
-            // 2. Nieuwe permutatie: bestaande permutatie plus het huidige item.
+            $nextRemainingItems = $remainingItems;
+            unset($nextRemainingItems[$key]);
             $newPermutation = array_merge($currentPermutation, [$item]);
 
-            // 3. Recursief oproepen en de resultaten doorgeven (yield from)
-            // Dit zorgt voor het streamen van de resultaten.
-            foreach ($this->recursiveGenerate($remainingItems, $newPermutation) as $permutation) {
-                yield $permutation;
-            }
+            yield from $this->recursiveGenerate(
+                array_values($nextRemainingItems),
+                $newPermutation
+            );
         }
     }
 }
