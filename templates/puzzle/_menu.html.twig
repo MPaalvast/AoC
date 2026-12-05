@@ -1,5 +1,5 @@
 <h3>Jaar kiezen</h3>
-<ul class="menu-list">
+<ul class="menu-list years-list">
     {% for year in years %}
         <li class="menu-item {{ selectedYear == year ? 'is-selected' : '' }}">
             <a href="{{ path('aoc_year', {year: year}) }}">{{ year }}</a>
@@ -11,15 +11,17 @@
 
 {% if selectedYear %}
     <h3>Dag kiezen</h3>
-    <ul class="menu-list">
+    <ul class="menu-list days-list">
         {% for day in days %}
             <li class="menu-item {{ selectedDay == day ? 'is-selected' : '' }}">
                 {% set p1 = dayProgresses[day][1] ?? 'not_started' %}
                 {% set p2 = dayProgresses[day][2] ?? 'not_started' %}
                 <a href="{{ path('aoc_part', {year: selectedYear, day: day, part: 1}) }}">
-                    Day {{ '%02d'|format(day) }}
-                    <span class="progress-badge {{ p1 == 'solved' ? 'is-solved' : 'is-not-started' }}">P1 {{ p1 == 'solved' ? 'Solved' : 'Not started' }}</span>
-                    <span class="progress-badge {{ p2 == 'solved' ? 'is-solved' : 'is-not-started' }}">P2 {{ p2 == 'solved' ? 'Solved' : 'Not started' }}</span>
+                    <span class="menu-day">Day {{ '%02d'|format(day) }}</span>
+                    <span class="day-progress">
+                        <span class="progress-badge {{ p1 == 'solved' ? 'is-solved' : 'is-not-started' }}" aria-label="Part 1: {{ p1 == 'solved' ? 'opgelost' : 'nog niet opgelost' }}" title="Part 1: {{ p1 == 'solved' ? 'opgelost' : 'nog niet opgelost' }}">1</span>
+                        <span class="progress-badge {{ p2 == 'solved' ? 'is-solved' : 'is-not-started' }}" aria-label="Part 2: {{ p2 == 'solved' ? 'opgelost' : 'nog niet opgelost' }}" title="Part 2: {{ p2 == 'solved' ? 'opgelost' : 'nog niet opgelost' }}">2</span>
+                    </span>
                 </a>
             </li>
         {% else %}
