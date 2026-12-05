@@ -113,7 +113,7 @@ final class PuzzleController extends AbstractController
 
             try {
                 $results[$part] = $runSolutionHandler(new RunSolutionCommand($year, $day, $part, $input));
-            } catch (\RuntimeException $exception) {
+            } catch (\InvalidArgumentException|\RuntimeException $exception) {
                 $errorMessage = $exception->getMessage();
                 if (!$request->headers->has('Turbo-Frame')) {
                     $this->addFlash('error', $errorMessage);
