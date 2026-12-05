@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Advent\Presentation\Web\Controller;
 
+use App\Advent\Application\Bus\CommandBus;
+use App\Advent\Application\Bus\QueryBus;
+use App\Advent\Application\Command\MarkOpen\MarkOpenCommand;
+use App\Advent\Application\Command\MarkSolved\MarkSolvedCommand;
 use App\Advent\Application\Command\RunSolution\RunSolutionCommand;
-use App\Advent\Application\Command\RunSolution\RunSolutionHandler;
-use App\Advent\Application\Query\GetPuzzle\GetPuzzleHandler;
 use App\Advent\Application\Query\GetPuzzle\GetPuzzleQuery;
-use App\Advent\Domain\SolutionRegistry;
-use App\Advent\Infrastructure\Progress\JsonSolvedPartStore;
+use App\Advent\Application\Query\GetPuzzleMenu\GetPuzzleMenuQuery;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,57 +19,60 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class PuzzleController extends AbstractController
 {
-    public function __construct(private readonly JsonSolvedPartStore $solvedPartStore)
+    public function __construct(
+        private readonly CommandBus $commandBus,
+        private readonly QueryBus $queryBus
+    )
     {
     }
     #[Route('/', name: 'aoc_home', methods: ['GET'])]
-    public function home(SolutionRegistry $solutionRegistry): Response
+    public function home(): Response
     {
-        $index = $solutionRegistry->index();
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery());
 
         return $this->render('puzzle/menu.html.twig', [
-            'years' => array_keys($index),
-            'days' => [],
-            'parts' => [],
-            'dayProgresses' => [],
-            'partStatuses' => [],
-            'selectedYear' => null,
-            'selectedDay' => null,
-            'selectedPart' => null,
+            'years' => $menu->years,
+            'days' => $menu->days,
+            'parts' => $menu->parts,
+            'dayProgresses' => $menu->dayProgresses,
+            'partStatuses' => $menu->partStatuses,
+            'selectedYear' => $menu->selectedYear,
+            'selectedDay' => $menu->selectedDay,
+            'selectedPart' => $menu->selectedPart,
         ]);
     }
 
     #[Route('/{year}', name: 'aoc_year', requirements: ['year' => '\d{4}'], methods: ['GET'])]
-    public function year(int $year, SolutionRegistry $solutionRegistry): Response
+    public function year(int $year): Response
     {
-        $index = $solutionRegistry->index();
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery($year));
 
         return $this->render('puzzle/menu.html.twig', [
-            'years' => array_keys($index),
-            'days' => $this->daysForYear($index, $year),
-            'parts' => [],
-            'dayProgresses' => $this->buildDayProgresses($index, $year),
-            'partStatuses' => [],
-            'selectedYear' => $year,
-            'selectedDay' => null,
-            'selectedPart' => null,
+            'years' => $menu->years,
+            'days' => $menu->days,
+            'parts' => $menu->parts,
+            'dayProgresses' => $menu->dayProgresses,
+            'partStatuses' => $menu->partStatuses,
+            'selectedYear' => $menu->selectedYear,
+            'selectedDay' => $menu->selectedDay,
+            'selectedPart' => $menu->selectedPart,
         ]);
     }
 
     #[Route('/{year}/{day}', name: 'aoc_day', requirements: ['year' => '\d{4}', 'day' => '\d{1,2}'], methods: ['GET'])]
-    public function day(int $year, int $day, SolutionRegistry $solutionRegistry): Response
+    public function day(int $year, int $day): Response
     {
-        $index = $solutionRegistry->index();
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery($year, $day));
 
         return $this->render('puzzle/menu.html.twig', [
-            'years' => array_keys($index),
-            'days' => $this->daysForYear($index, $year),
-            'parts' => $this->partsForDay($index, $year, $day),
-            'dayProgresses' => $this->buildDayProgresses($index, $year),
-            'partStatuses' => $this->buildPartStatuses($index, $year, $day),
-            'selectedYear' => $year,
-            'selectedDay' => $day,
-            'selectedPart' => null,
+            'years' => $menu->years,
+            'days' => $menu->days,
+            'parts' => $menu->parts,
+            'dayProgresses' => $menu->dayProgresses,
+            'partStatuses' => $menu->partStatuses,
+            'selectedYear' => $menu->selectedYear,
+            'selectedDay' => $menu->selectedDay,
+            'selectedPart' => $menu->selectedPart,
         ]);
     }
 
@@ -77,21 +81,18 @@ final class PuzzleController extends AbstractController
         int $year,
         int $day,
         int $part,
-        Request $request,
-        SolutionRegistry $solutionRegistry,
-        GetPuzzleHandler $getPuzzleHandler,
-        RunSolutionHandler $runSolutionHandler
+        Request $request
     ): Response {
-        $index = $solutionRegistry->index();
-        $days = $this->daysForYear($index, $year);
-        $parts = $this->partsForDay($index, $year, $day);
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery($year, $day, $part));
+        $days = $menu->days;
+        $parts = $menu->parts;
 
         if ($days === [] || !in_array($day, $days, true) || !in_array($part, $parts, true)) {
             throw $this->createNotFoundException('Puzzle not found.');
         }
 
-        $part1Puzzle = $getPuzzleHandler(new GetPuzzleQuery($year, $day, 1));
-        $part2Puzzle = $getPuzzleHandler(new GetPuzzleQuery($year, $day, 2));
+        $part1Puzzle = $this->queryBus->dispatch(new GetPuzzleQuery($year, $day, 1));
+        $part2Puzzle = $this->queryBus->dispatch(new GetPuzzleQuery($year, $day, 2));
         if ($part1Puzzle === null || $part2Puzzle === null) {
             throw $this->createNotFoundException('Puzzle not found.');
         }
@@ -112,7 +113,9 @@ final class PuzzleController extends AbstractController
             ];
 
             try {
-                $results[$part] = $runSolutionHandler(new RunSolutionCommand($year, $day, $part, $input));
+                $results[$part] = $this->commandBus->dispatch(
+                    new RunSolutionCommand($year, $day, $part, $input)
+                );
             } catch (\InvalidArgumentException|\RuntimeException $exception) {
                 $errorMessage = $exception->getMessage();
                 if (!$request->headers->has('Turbo-Frame')) {
@@ -132,11 +135,11 @@ final class PuzzleController extends AbstractController
         }
 
         return $this->render('puzzle/run.html.twig', [
-            'years' => array_keys($index),
+            'years' => $menu->years,
             'days' => $days,
             'parts' => $parts,
-            'dayProgresses' => $this->buildDayProgresses($index, $year),
-            'partStatuses' => $this->buildPartStatuses($index, $year, $day),
+            'dayProgresses' => $menu->dayProgresses,
+            'partStatuses' => $menu->partStatuses,
             'partStatus' => in_array($part, $parts, true) ? 'not_started' : null,
             'selectedYear' => $year,
             'selectedDay' => $day,
@@ -149,23 +152,22 @@ final class PuzzleController extends AbstractController
     }
 
     #[Route('/admin/solutions', name: 'aoc_admin_solutions', methods: ['GET'])]
-    public function adminSolutions(SolutionRegistry $solutionRegistry): Response
+    public function adminSolutions(): Response
     {
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery());
+
         return $this->render('puzzle/admin_solutions.html.twig', [
-            'solutionIndex' => $solutionRegistry->index(),
+            'solutionIndex' => $menu->index,
         ]);
     }
 
     #[Route('/{year}/{day}/{part}/solve', name: 'aoc_mark_solved', requirements: ['year' => '\d{4}', 'day' => '\d{1,2}', 'part' => '[1-2]'], methods: ['POST'])]
-    public function markSolved(int $year, int $day, int $part, SolutionRegistry $solutionRegistry): RedirectResponse
+    public function markSolved(int $year, int $day, int $part): RedirectResponse
     {
-        $parts = $this->partsForDay($solutionRegistry->index(), $year, $day);
-        if (!in_array($part, $parts, true)) {
-            throw $this->createNotFoundException('Puzzle not found.');
-        }
-
         try {
-            $this->solvedPartStore->markSolved($year, $day, $part);
+            $this->commandBus->dispatch(new MarkSolvedCommand($year, $day, $part));
+        } catch (\InvalidArgumentException $exception) {
+            throw $this->createNotFoundException($exception->getMessage());
         } catch (\Throwable $exception) {
             $this->addFlash('error', $exception->getMessage());
         }
@@ -178,15 +180,12 @@ final class PuzzleController extends AbstractController
     }
 
     #[Route('/{year}/{day}/{part}/open', name: 'aoc_mark_open', requirements: ['year' => '\d{4}', 'day' => '\d{1,2}', 'part' => '[1-2]'], methods: ['POST'])]
-    public function markOpen(int $year, int $day, int $part, SolutionRegistry $solutionRegistry): RedirectResponse
+    public function markOpen(int $year, int $day, int $part): RedirectResponse
     {
-        $parts = $this->partsForDay($solutionRegistry->index(), $year, $day);
-        if (!in_array($part, $parts, true)) {
-            throw $this->createNotFoundException('Puzzle not found.');
-        }
-
         try {
-            $this->solvedPartStore->markOpen($year, $day, $part);
+            $this->commandBus->dispatch(new MarkOpenCommand($year, $day, $part));
+        } catch (\InvalidArgumentException $exception) {
+            throw $this->createNotFoundException($exception->getMessage());
         } catch (\Throwable $exception) {
             $this->addFlash('error', $exception->getMessage());
         }
@@ -198,69 +197,4 @@ final class PuzzleController extends AbstractController
         ]);
     }
 
-    /**
-     * @param array<int, array<int, int[]>> $index
-     *
-     * @return int[]
-     */
-    private function daysForYear(array $index, int $year): array
-    {
-        return array_keys($index[$year] ?? []);
-    }
-
-    /**
-     * @param array<int, array<int, int[]>> $index
-     *
-     * @return int[]
-     */
-    private function partsForDay(array $index, int $year, int $day): array
-    {
-        return $index[$year][$day] ?? [];
-    }
-
-    /**
-     * @param array<int, array<int, int[]>> $index
-     *
-     * @return array<int, array<int, string>>
-     */
-    private function buildDayProgresses(array $index, int $year): array
-    {
-        $progresses = [];
-
-        foreach ($index[$year] ?? [] as $day => $parts) {
-            $progresses[$day] = [
-                1 => $this->statusForPart($parts, $year, (int) $day, 1),
-                2 => $this->statusForPart($parts, $year, (int) $day, 2),
-            ];
-        }
-
-        return $progresses;
-    }
-
-    /**
-     * @param array<int, array<int, int[]>> $index
-     *
-     * @return array<int, string>
-     */
-    private function buildPartStatuses(array $index, int $year, int $day): array
-    {
-        $parts = $this->partsForDay($index, $year, $day);
-
-        return [
-            1 => $this->statusForPart($parts, $year, $day, 1),
-            2 => $this->statusForPart($parts, $year, $day, 2),
-        ];
-    }
-
-    /**
-     * @param int[] $availableParts
-     */
-    private function statusForPart(array $availableParts, int $year, int $day, int $part): string
-    {
-        if (!in_array($part, $availableParts, true)) {
-            return '';
-        }
-
-        return $this->solvedPartStore->isSolved($year, $day, $part) ? 'solved' : 'not_started';
-    }
 }

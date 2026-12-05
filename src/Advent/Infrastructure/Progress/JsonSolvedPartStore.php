@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Advent\Infrastructure\Progress;
 
-final class JsonSolvedPartStore
+use App\Advent\Domain\SolvedPartStore;
+
+final class JsonSolvedPartStore implements SolvedPartStore
 {
     public function __construct(private readonly string $storagePath)
     {

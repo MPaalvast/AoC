@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Advent\Application\Query\GetPuzzle;
 
 use App\Advent\Domain\SolutionRegistry;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
+#[AsMessageHandler(bus: 'query.bus')]
 final readonly class GetPuzzleHandler
 {
     public function __construct(private SolutionRegistry $solutionRegistry)

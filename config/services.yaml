@@ -23,8 +23,16 @@ services:
     App\:
         resource: '../src/'
 
-    App\Advent\Domain\PuzzleRepository: '@App\Advent\Infrastructure\Puzzle\DoctrinePuzzleRepository'
     App\Advent\Domain\SolutionRegistry: '@App\Advent\Infrastructure\Solution\Registry\PhpClassSolutionRegistry'
+    App\Advent\Domain\SolvedPartStore: '@App\Advent\Infrastructure\Progress\JsonSolvedPartStore'
+    App\Advent\Application\Bus\CommandBus: '@App\Advent\Application\Bus\SymfonyCommandBus'
+    App\Advent\Application\Bus\QueryBus: '@App\Advent\Application\Bus\SymfonyQueryBus'
+    App\Advent\Application\Bus\SymfonyCommandBus:
+        arguments:
+            $commandBus: '@command.bus'
+    App\Advent\Application\Bus\SymfonyQueryBus:
+        arguments:
+            $queryBus: '@query.bus'
 
     App\Advent\Infrastructure\Solution\Registry\PhpClassSolutionRegistry:
         arguments:
