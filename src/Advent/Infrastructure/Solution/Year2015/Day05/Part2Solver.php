@@ -18,6 +18,8 @@ final readonly class Part2Solver implements PuzzleSolver
     public function solve(string $input): string
     {
         $this->inputValidator->validate($input);
-        return $this->inputSanitizer->sanitize($input)->getNiceStringsPart2();
+        $sanitizedInput = $this->inputSanitizer->sanitize($input);
+
+        return '';
     }
 }
