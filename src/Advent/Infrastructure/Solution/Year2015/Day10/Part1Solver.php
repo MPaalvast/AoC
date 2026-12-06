@@ -8,20 +8,9 @@ use App\Advent\Domain\PuzzleSolver;
 
 final readonly class Part1Solver implements PuzzleSolver
 {
-    public function year(): int
-    {
-        return 2015;
-    }
-
-    public function day(): int
-    {
-        return 10;
-    }
-
-    public function part(): int
-    {
-        return 1;
-    }
+    public function year(): int { return 2015; }
+    public function day(): int { return 10; }
+    public function part(): int { return 1; }
 
     public function __construct(
         private InputValidator $inputValidator,
