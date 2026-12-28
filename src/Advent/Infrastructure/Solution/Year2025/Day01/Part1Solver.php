@@ -6,7 +6,7 @@ namespace App\Advent\Infrastructure\Solution\Year2025\Day01;
 
 use App\Advent\Domain\PuzzleSolver;
 
-final class Part1Solver implements PuzzleSolver
+final readonly class Part1Solver implements PuzzleSolver
 {
     public function year(): int
     {
@@ -23,19 +23,16 @@ final class Part1Solver implements PuzzleSolver
         return 1;
     }
 
+    public function __construct(
+        private InputValidator $inputValidator,
+        private InputSanitizer $inputSanitizer
+    ) {}
+
     public function solve(string $input): string
     {
-        $lines = preg_split('/\R/', trim($input));
-        $sum = 0;
+        $this->inputValidator->validate($input);
+        $sanitizedInput = $this->inputSanitizer->sanitize($input);
 
-        foreach ($lines as $line) {
-            if ($line === '' || $line === false) {
-                continue;
-            }
-
-            $sum += (int) trim($line);
-        }
-
-        return (string) $sum;
+        return '';
     }
 }

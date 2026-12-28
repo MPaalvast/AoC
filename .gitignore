@@ -176,6 +176,11 @@ fabric.properties
 
 .cursor/
 
+###> symfony/asset-mapper ###
+/public/assets/
+/assets/vendor/
+###< symfony/asset-mapper ###
+
 
 config/schema.json
 config/reference.php

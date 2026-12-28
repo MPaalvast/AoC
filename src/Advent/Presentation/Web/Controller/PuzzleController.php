@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Advent\Presentation\Web\Controller;
 
+use App\Advent\Application\Bus\CommandBus;
+use App\Advent\Application\Bus\QueryBus;
+use App\Advent\Application\Command\MarkOpen\MarkOpenCommand;
+use App\Advent\Application\Command\MarkSolved\MarkSolvedCommand;
 use App\Advent\Application\Command\RunSolution\RunSolutionCommand;
-use App\Advent\Application\Command\RunSolution\RunSolutionHandler;
-use App\Advent\Application\Query\GetPuzzle\GetPuzzleHandler;
 use App\Advent\Application\Query\GetPuzzle\GetPuzzleQuery;
-use App\Advent\Domain\PuzzleRepository;
-use App\Advent\Domain\SolutionRegistry;
+use App\Advent\Application\Query\GetPuzzleMenu\GetPuzzleMenuQuery;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,51 +19,60 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class PuzzleController extends AbstractController
 {
-    #[Route('/', name: 'aoc_home', methods: ['GET'])]
-    public function home(PuzzleRepository $puzzleRepository): Response
+    public function __construct(
+        private readonly CommandBus $commandBus,
+        private readonly QueryBus $queryBus
+    )
     {
+    }
+    #[Route('/', name: 'aoc_home', methods: ['GET'])]
+    public function home(): Response
+    {
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery());
+
         return $this->render('puzzle/menu.html.twig', [
-            'years' => $puzzleRepository->availableYears(),
-            'days' => [],
-            'parts' => [],
-            'dayProgresses' => [],
-            'partStatuses' => [],
-            'selectedYear' => null,
-            'selectedDay' => null,
-            'selectedPart' => null,
+            'years' => $menu->years,
+            'days' => $menu->days,
+            'parts' => $menu->parts,
+            'dayProgresses' => $menu->dayProgresses,
+            'partStatuses' => $menu->partStatuses,
+            'selectedYear' => $menu->selectedYear,
+            'selectedDay' => $menu->selectedDay,
+            'selectedPart' => $menu->selectedPart,
         ]);
     }
 
     #[Route('/{year}', name: 'aoc_year', requirements: ['year' => '\d{4}'], methods: ['GET'])]
-    public function year(int $year, PuzzleRepository $puzzleRepository): Response
+    public function year(int $year): Response
     {
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery($year));
+
         return $this->render('puzzle/menu.html.twig', [
-            'years' => $puzzleRepository->availableYears(),
-            'days' => $puzzleRepository->availableDays($year),
-            'parts' => [],
-            'dayProgresses' => $puzzleRepository->dayProgresses($year),
-            'partStatuses' => [],
-            'selectedYear' => $year,
-            'selectedDay' => null,
-            'selectedPart' => null,
+            'years' => $menu->years,
+            'days' => $menu->days,
+            'parts' => $menu->parts,
+            'dayProgresses' => $menu->dayProgresses,
+            'partStatuses' => $menu->partStatuses,
+            'selectedYear' => $menu->selectedYear,
+            'selectedDay' => $menu->selectedDay,
+            'selectedPart' => $menu->selectedPart,
         ]);
     }
 
     #[Route('/{year}/{day}', name: 'aoc_day', requirements: ['year' => '\d{4}', 'day' => '\d{1,2}'], methods: ['GET'])]
-    public function day(int $year, int $day, PuzzleRepository $puzzleRepository): Response
+    public function day(int $year, int $day): Response
     {
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery($year, $day));
+
         return $this->render('puzzle/menu.html.twig', [
-            'years' => $puzzleRepository->availableYears(),
-            'days' => $puzzleRepository->availableDays($year),
-            'parts' => $puzzleRepository->availableParts($year, $day),
-            'dayProgresses' => $puzzleRepository->dayProgresses($year),
-            'partStatuses' => [
-                1 => $puzzleRepository->partStatus($year, $day, 1),
-                2 => $puzzleRepository->partStatus($year, $day, 2),
-            ],
-            'selectedYear' => $year,
-            'selectedDay' => $day,
-            'selectedPart' => null,
+            'years' => $menu->years,
+            'days' => $menu->days,
+            'parts' => $menu->parts,
+            'dayProgresses' => $menu->dayProgresses,
+            'partStatuses' => $menu->partStatuses,
+            'selectedYear' => $menu->selectedYear,
+            'selectedDay' => $menu->selectedDay,
+            'selectedPart' => $menu->selectedPart,
         ]);
     }
 
@@ -71,98 +81,93 @@ final class PuzzleController extends AbstractController
         int $year,
         int $day,
         int $part,
-        Request $request,
-        PuzzleRepository $puzzleRepository,
-        GetPuzzleHandler $getPuzzleHandler,
-        RunSolutionHandler $runSolutionHandler
+        Request $request
     ): Response {
-        $puzzle = $getPuzzleHandler(new GetPuzzleQuery($year, $day, $part));
-        if ($puzzle === null) {
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery($year, $day, $part));
+        $days = $menu->days;
+        $parts = $menu->parts;
+
+        if ($days === [] || !in_array($day, $days, true) || !in_array($part, $parts, true)) {
+            throw $this->createNotFoundException('Puzzle not found.');
+        }
+
+        $part1Puzzle = $this->queryBus->dispatch(new GetPuzzleQuery($year, $day, 1));
+        $part2Puzzle = $this->queryBus->dispatch(new GetPuzzleQuery($year, $day, 2));
+        if ($part1Puzzle === null || $part2Puzzle === null) {
             throw $this->createNotFoundException('Puzzle not found.');
         }
 
         $input = '';
-        $result = null;
+        $results = [
+            1 => null,
+            2 => null,
+        ];
+        $errorMessage = null;
         if ($request->isMethod('POST')) {
             $input = (string) $request->request->get('input', '');
+            $result1Output = trim((string) $request->request->get('result_1_output', ''));
+            $result2Output = trim((string) $request->request->get('result_2_output', ''));
+            $results = [
+                1 => $result1Output === '' ? null : ['output' => $result1Output],
+                2 => $result2Output === '' ? null : ['output' => $result2Output],
+            ];
 
             try {
-                $result = $runSolutionHandler(new RunSolutionCommand($year, $day, $part, $input));
-            } catch (\RuntimeException $exception) {
-                $this->addFlash('error', $exception->getMessage());
+                $results[$part] = $this->commandBus->dispatch(
+                    new RunSolutionCommand($year, $day, $part, $input)
+                );
+            } catch (\InvalidArgumentException|\RuntimeException $exception) {
+                $errorMessage = $exception->getMessage();
+                if (!$request->headers->has('Turbo-Frame')) {
+                    $this->addFlash('error', $errorMessage);
+                }
+            }
+
+            $frameId = $request->headers->get('Turbo-Frame');
+            if ($frameId === sprintf('part-result-%d', $part)) {
+                return $this->render('puzzle/_part_result.html.twig', [
+                    'frameId' => $frameId,
+                    'result' => $results[$part],
+                    'errorMessage' => $errorMessage,
+                    'emptyText' => sprintf('Nog geen resultaat voor part %d.', $part),
+                ]);
             }
         }
 
         return $this->render('puzzle/run.html.twig', [
-            'years' => $puzzleRepository->availableYears(),
-            'days' => $puzzleRepository->availableDays($year),
-            'parts' => $puzzleRepository->availableParts($year, $day),
-            'dayProgresses' => $puzzleRepository->dayProgresses($year),
-            'partStatuses' => [
-                1 => $puzzleRepository->partStatus($year, $day, 1),
-                2 => $puzzleRepository->partStatus($year, $day, 2),
-            ],
-            'partStatus' => $puzzleRepository->partStatus($year, $day, $part),
+            'years' => $menu->years,
+            'days' => $days,
+            'parts' => $parts,
+            'dayProgresses' => $menu->dayProgresses,
+            'partStatuses' => $menu->partStatuses,
+            'partStatus' => in_array($part, $parts, true) ? 'not_started' : null,
             'selectedYear' => $year,
             'selectedDay' => $day,
             'selectedPart' => $part,
-            'puzzle' => $puzzle,
+            'puzzlePart1' => $part1Puzzle,
+            'puzzlePart2' => $part2Puzzle,
             'input' => $input,
-            'result' => $result,
+            'results' => $results,
         ]);
     }
 
     #[Route('/admin/solutions', name: 'aoc_admin_solutions', methods: ['GET'])]
-    public function adminSolutions(SolutionRegistry $solutionRegistry, PuzzleRepository $puzzleRepository): Response
+    public function adminSolutions(): Response
     {
-        $years = $puzzleRepository->availableYears();
-        $daysByYear = [];
-        foreach ($years as $year) {
-            $daysByYear[$year] = $puzzleRepository->availableDays($year);
-        }
+        $menu = $this->queryBus->dispatch(new GetPuzzleMenuQuery());
 
         return $this->render('puzzle/admin_solutions.html.twig', [
-            'solutionIndex' => $solutionRegistry->index(),
-            'years' => $years,
-            'daysByYear' => $daysByYear,
+            'solutionIndex' => $menu->index,
         ]);
     }
 
-    #[Route('/admin/years', name: 'aoc_admin_add_year', methods: ['POST'])]
-    public function addYear(Request $request, PuzzleRepository $puzzleRepository): RedirectResponse
-    {
-        $year = (int) $request->request->get('year', 0);
-        $maxDays = (int) $request->request->get('max_days', 25);
-
-        try {
-            $puzzleRepository->addYear($year, $maxDays);
-        } catch (\Throwable $exception) {
-            $this->addFlash('error', $exception->getMessage());
-        }
-
-        return $this->redirectToRoute('aoc_admin_solutions');
-    }
-
-    #[Route('/admin/days', name: 'aoc_admin_add_day', methods: ['POST'])]
-    public function addDay(Request $request, PuzzleRepository $puzzleRepository): RedirectResponse
-    {
-        $year = (int) $request->request->get('year', 0);
-        $day = (int) $request->request->get('day', 0);
-
-        try {
-            $puzzleRepository->addDay($year, $day);
-        } catch (\Throwable $exception) {
-            $this->addFlash('error', $exception->getMessage());
-        }
-
-        return $this->redirectToRoute('aoc_admin_solutions');
-    }
-
     #[Route('/{year}/{day}/{part}/solve', name: 'aoc_mark_solved', requirements: ['year' => '\d{4}', 'day' => '\d{1,2}', 'part' => '[1-2]'], methods: ['POST'])]
-    public function markSolved(int $year, int $day, int $part, PuzzleRepository $puzzleRepository): RedirectResponse
+    public function markSolved(int $year, int $day, int $part): RedirectResponse
     {
         try {
-            $puzzleRepository->markPartSolved($year, $day, $part);
+            $this->commandBus->dispatch(new MarkSolvedCommand($year, $day, $part));
+        } catch (\InvalidArgumentException $exception) {
+            throw $this->createNotFoundException($exception->getMessage());
         } catch (\Throwable $exception) {
             $this->addFlash('error', $exception->getMessage());
         }
@@ -173,4 +178,23 @@ final class PuzzleController extends AbstractController
             'part' => $part,
         ]);
     }
+
+    #[Route('/{year}/{day}/{part}/open', name: 'aoc_mark_open', requirements: ['year' => '\d{4}', 'day' => '\d{1,2}', 'part' => '[1-2]'], methods: ['POST'])]
+    public function markOpen(int $year, int $day, int $part): RedirectResponse
+    {
+        try {
+            $this->commandBus->dispatch(new MarkOpenCommand($year, $day, $part));
+        } catch (\InvalidArgumentException $exception) {
+            throw $this->createNotFoundException($exception->getMessage());
+        } catch (\Throwable $exception) {
+            $this->addFlash('error', $exception->getMessage());
+        }
+
+        return $this->redirectToRoute('aoc_part', [
+            'year' => $year,
+            'day' => $day,
+            'part' => $part,
+        ]);
+    }
+
 }
