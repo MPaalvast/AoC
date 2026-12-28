@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Advent\Application\Command\RunSolution;
 
 use App\Advent\Domain\SolutionRegistry;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
+#[AsMessageHandler(bus: 'command.bus')]
 final readonly class RunSolutionHandler
 {
     public function __construct(private SolutionRegistry $solutionRegistry)

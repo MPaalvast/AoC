@@ -50,18 +50,19 @@
                 <div class="parts-grid">
                     <article class="part-card">
                         <h2>Part 1</h2>
-                        <div class="part-status">Status: {{ part1Status == 'solved' ? 'Solved' : 'Not started' }}</div>
+                        <div class="part-status {{ part1Status == 'solved' ? 'is-solved' : '' }}">{{ part1Status == 'solved' ? 'Opgelost' : 'Nog niet opgelost' }}</div>
                         <p>{{ puzzlePart1.description }}</p>
                         <div class="actions">
                             <button
+                                class="submit-button"
                                 type="submit"
                                 formaction="{{ path('aoc_part', {year: selectedYear, day: selectedDay, part: 1}) }}"
                                 data-turbo-frame="part-result-1"
                             >Submit part 1</button>
                             {% if part1Status != 'solved' %}
-                                <button type="submit" formaction="{{ path('aoc_mark_solved', {year: selectedYear, day: selectedDay, part: 1}) }}" data-turbo="false">Mark solved</button>
+                                <button class="state-button" type="submit" formaction="{{ path('aoc_mark_solved', {year: selectedYear, day: selectedDay, part: 1}) }}" data-turbo="false">Mark solved</button>
                             {% else %}
-                                <button type="submit" formaction="{{ path('aoc_mark_open', {year: selectedYear, day: selectedDay, part: 1}) }}" data-turbo="false">Mark open</button>
+                                <button class="state-button" type="submit" formaction="{{ path('aoc_mark_open', {year: selectedYear, day: selectedDay, part: 1}) }}" data-turbo="false">Mark open</button>
                             {% endif %}
                         </div>
 
@@ -74,18 +75,19 @@
 
                     <article class="part-card">
                         <h2>Part 2</h2>
-                        <div class="part-status">Status: {{ part2Status == 'solved' ? 'Solved' : 'Not started' }}</div>
+                        <div class="part-status {{ part2Status == 'solved' ? 'is-solved' : '' }}">{{ part2Status == 'solved' ? 'Opgelost' : 'Nog niet opgelost' }}</div>
                         <p>{{ puzzlePart2.description }}</p>
                         <div class="actions">
                             <button
+                                class="submit-button"
                                 type="submit"
                                 formaction="{{ path('aoc_part', {year: selectedYear, day: selectedDay, part: 2}) }}"
                                 data-turbo-frame="part-result-2"
                             >Submit part 2</button>
                             {% if part2Status != 'solved' %}
-                                <button type="submit" formaction="{{ path('aoc_mark_solved', {year: selectedYear, day: selectedDay, part: 2}) }}" data-turbo="false">Mark solved</button>
+                                <button class="state-button" type="submit" formaction="{{ path('aoc_mark_solved', {year: selectedYear, day: selectedDay, part: 2}) }}" data-turbo="false">Mark solved</button>
                             {% else %}
-                                <button type="submit" formaction="{{ path('aoc_mark_open', {year: selectedYear, day: selectedDay, part: 2}) }}" data-turbo="false">Mark open</button>
+                                <button class="state-button" type="submit" formaction="{{ path('aoc_mark_open', {year: selectedYear, day: selectedDay, part: 2}) }}" data-turbo="false">Mark open</button>
                             {% endif %}
                         </div>
 
