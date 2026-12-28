@@ -25,13 +25,13 @@ steps:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
       REGISTRY: git.home.local
-      IMAGE: git.home.local/paal/aoc
+      IMAGE_REPO: git.home.local/paal/aoc
       REGISTRY_USERNAME:
         from_secret: registry_username
       REGISTRY_PASSWORD:
         from_secret: registry_password
     commands:
-      - IMAGE_TAG="${IMAGE}:${CI_COMMIT_SHA}"
+      - IMAGE_TAG="${IMAGE_REPO}:${CI_COMMIT_SHA}"
       - printf '%s' "$REGISTRY_PASSWORD" | docker login "$REGISTRY" -u "$REGISTRY_USERNAME" --password-stdin
       - docker build --pull -t "$IMAGE_TAG" .
       - docker push "$IMAGE_TAG"
