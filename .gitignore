@@ -184,3 +184,9 @@ fabric.properties
 
 config/schema.json
 config/reference.php
+
+###> symfony/dotenv ###
+.env
+.env.local
+.env.*.local
+###< symfony/dotenv ###

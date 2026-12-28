@@ -16,6 +16,7 @@ public/assets
 compose.yaml
 compose.override.yaml
 
+.env
 .env.local
 .env.*.local
 .env.dev

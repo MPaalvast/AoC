@@ -29,6 +29,7 @@ RUN composer install \
         --no-autoloader
 
 COPY . .
+COPY .env.example .env
 
 RUN composer dump-autoload --no-dev --classmap-authoritative --optimize \
     && APP_ENV=prod APP_DEBUG=0 APP_SECRET=build-only \
