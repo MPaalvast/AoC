@@ -1,0 +1,38 @@
+---
+# Test bij elke push en pull request; bouw en push het productie-image alleen
+# bij een push naar main. De image-tag is de volledige git-SHA.
+when:
+  - event: [push, pull_request]
+
+steps:
+  - name: test
+    image: php:8.4-cli
+    commands:
+      - apt-get update && apt-get install -y --no-install-recommends git unzip ca-certificates
+      - curl -fsSL https://getcomposer.org/installer -o /tmp/composer-setup.php
+      - php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
+      - cp .env.example .env
+      - composer validate --no-check-publish
+      - composer install --no-interaction --no-progress --prefer-dist
+      - vendor/bin/phpunit
+
+  - name: build-and-push
+    image: docker:29-cli
+    when:
+      - event: push
+        branch: main
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      REGISTRY: git.home.local
+      IMAGE: git.home.local/paal/aoc
+      REGISTRY_USERNAME:
+        from_secret: registry_username
+      REGISTRY_PASSWORD:
+        from_secret: registry_password
+    commands:
+      - IMAGE_TAG="${IMAGE}:${CI_COMMIT_SHA}"
+      - printf '%s' "$REGISTRY_PASSWORD" | docker login "$REGISTRY" -u "$REGISTRY_USERNAME" --password-stdin
+      - docker build --pull -t "$IMAGE_TAG" .
+      - docker push "$IMAGE_TAG"
+      - docker logout "$REGISTRY"
