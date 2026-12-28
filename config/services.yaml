@@ -43,5 +43,9 @@ services:
         arguments:
             $storagePath: '%kernel.project_dir%/var/share/solved_parts.json'
 
+    App\Advent\Presentation\Web\Controller\HealthController:
+        arguments:
+            $shareDir: '%kernel.project_dir%/var/share'
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
