@@ -1,6 +1,7 @@
 ---
 # Test bij elke push en pull request; bouw en push het productie-image alleen
-# bij een push naar main. De image-tag is de volledige git-SHA.
+# bij een push naar main. De image-tag is de volledige git-SHA. Daarna opent de
+# pipeline een auto-merge PR in paal/homelab-k8s met de nieuwe SHA-tag.
 when:
   - event: [push, pull_request]
 
@@ -36,3 +37,15 @@ steps:
       - docker build --pull -t "$IMAGE_TAG" .
       - docker push "$IMAGE_TAG"
       - docker logout "$REGISTRY"
+
+  - name: update-gitops
+    image: alpine:3.21
+    when:
+      - event: push
+        branch: main
+    environment:
+      GITOPS_TOKEN:
+        from_secret: gitops_token
+    commands:
+      - apk add --no-cache curl jq
+      - sh scripts/update-gitops.sh
