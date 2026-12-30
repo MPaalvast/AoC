@@ -24,7 +24,7 @@ services:
         resource: '../src/'
 
     App\Advent\Domain\SolutionRegistry: '@App\Advent\Infrastructure\Solution\Registry\PhpClassSolutionRegistry'
-    App\Advent\Domain\SolvedPartStore: '@App\Advent\Infrastructure\Progress\JsonSolvedPartStore'
+    App\Advent\Domain\SolvedPartStore: '@App\Advent\Infrastructure\Progress\DoctrineSolvedPartStore'
     App\Advent\Infrastructure\Solution\Registry\TSP\TspSolverInterface: '@App\Advent\Infrastructure\Solution\Registry\TSP\TspSolver'
     App\Advent\Application\Bus\CommandBus: '@App\Advent\Application\Bus\SymfonyCommandBus'
     App\Advent\Application\Bus\QueryBus: '@App\Advent\Application\Bus\SymfonyQueryBus'
@@ -42,6 +42,10 @@ services:
     App\Advent\Infrastructure\Progress\JsonSolvedPartStore:
         arguments:
             $storagePath: '%kernel.project_dir%/var/share/solved_parts.json'
+
+    App\Advent\Application\Command\ImportProgress\ImportProgressCommand:
+        arguments:
+            $defaultPath: '%kernel.project_dir%/var/share/solved_parts.json'
 
     App\Advent\Presentation\Web\Controller\HealthController:
         arguments:
