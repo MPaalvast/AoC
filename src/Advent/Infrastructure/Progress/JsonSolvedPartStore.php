@@ -14,21 +14,21 @@ final class JsonSolvedPartStore implements SolvedPartStore
 
     public function isSolved(int $year, int $day, int $part): bool
     {
-        $data = $this->read();
+        $data = $this->all();
 
         return isset($data[(string) $year][(string) $day][(string) $part]);
     }
 
     public function markSolved(int $year, int $day, int $part): void
     {
-        $data = $this->read();
+        $data = $this->all();
         $data[(string) $year][(string) $day][(string) $part] = true;
         $this->write($data);
     }
 
     public function markOpen(int $year, int $day, int $part): void
     {
-        $data = $this->read();
+        $data = $this->all();
         unset($data[(string) $year][(string) $day][(string) $part]);
 
         if (($data[(string) $year][(string) $day] ?? []) === []) {
@@ -44,7 +44,7 @@ final class JsonSolvedPartStore implements SolvedPartStore
     /**
      * @return array<string, array<string, array<string, bool>>>
      */
-    private function read(): array
+    public function all(): array
     {
         if (!is_file($this->storagePath)) {
             return [];

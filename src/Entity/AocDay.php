@@ -68,4 +68,20 @@ class AocDay
 
         $this->part2Status = self::STATUS_SOLVED;
     }
+
+    public function markOpen(int $part): void
+    {
+        if ($part === 1) {
+            $this->part1Status = self::STATUS_NOT_STARTED;
+
+            return;
+        }
+
+        $this->part2Status = self::STATUS_NOT_STARTED;
+    }
+
+    public function isSolved(int $part): bool
+    {
+        return $this->getPartStatus($part) === self::STATUS_SOLVED;
+    }
 }
